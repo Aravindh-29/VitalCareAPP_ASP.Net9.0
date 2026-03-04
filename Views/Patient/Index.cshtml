@@ -1,0 +1,37 @@
+@model VitalCare.PatientService.Models.Patient
+
+<div class="card p-4 shadow">
+    <h3>Check Patient BP</h3>
+
+    @if (TempData["Result"] != null)
+    {
+        <div class="alert alert-info text-center fw-bold">
+            @TempData["Result"]
+        </div>
+    }
+
+    <form asp-action="Add" method="post">
+
+        <input asp-for="Name" class="form-control mb-2" placeholder="Name" />
+        <input asp-for="Age" type="number" class="form-control mb-2" placeholder="Age" />
+
+        <select asp-for="Sex" class="form-control mb-2">
+            <option>Male</option>
+            <option>Female</option>
+        </select>
+
+        @if (TempData["Generated"] == null)
+        {
+            <button type="submit" class="btn btn-primary w-100">
+                Generate BP
+            </button>
+        }
+        else
+        {
+            <a asp-action="Index" class="btn btn-secondary w-100">
+                Clear
+            </a>
+        }
+
+    </form>
+</div>

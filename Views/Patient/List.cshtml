@@ -1,0 +1,53 @@
+@model List<VitalCare.PatientService.Models.Patient>
+
+<div class="card p-4 shadow">
+    <h3>Patient History</h3>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-warning text-center">
+            No patients added yet.
+        </div>
+    }
+    else
+    {
+        <table class="table table-bordered">
+            <thead class="table-dark">
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Sex</th>
+                    <th>BP</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model)
+{
+    <tr>
+        <td>@p.Id</td>
+        <td>@p.Name</td>
+        <td>@p.Age</td>
+        <td>@p.Sex</td>
+        <td>@p.Systolic/@p.Diastolic</td>
+        <td>@p.Status</td>
+        <td>
+            <form asp-action="Delete"
+                  asp-route-id="@p.Id"
+                  method="post"
+                  style="display:inline;">
+                <button type="submit"
+                        class="btn btn-danger btn-sm"
+                        onclick="return confirm('Delete this record?');">
+                    Delete
+                </button>
+            </form>
+        </td>
+    </tr>
+}
+            </tbody>
+        </table>
+    }
+</div>

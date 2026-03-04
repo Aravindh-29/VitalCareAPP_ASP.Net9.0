@@ -1,0 +1,13 @@
+@model VitalCare.PatientService.Models.Patient
+
+<div class="card p-4 shadow">
+    <h3>BP Result</h3>
+
+    <div class="alert alert-info text-center fw-bold">
+        @Model.Name | BP: @Model.Systolic/@Model.Diastolic | @Model.Status
+    </div>
+
+    <a asp-action="Index" class="btn btn-secondary w-100">
+        Back
+    </a>
+</div>

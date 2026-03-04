@@ -1,0 +1,34 @@
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: vitalcare_db
+    restart: always
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - vital-care
+    environment:
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: VitalCareDb
+    ports:
+      - 3306:3306
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vitalcare-app
+    restart: always
+    networks:
+      - vital-care
+    environment:
+      ConnectionStrings__DefaultConnection: Server=mysql;Database=VitalCareDb;User=root;Password=admin;
+    ports:
+      - 5000:8080
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
+networks:
+  vital-care:
