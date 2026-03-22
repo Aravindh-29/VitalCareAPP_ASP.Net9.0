@@ -1,40 +1,38 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using VitalCare.PatientService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add MVC
 builder.Services.AddControllersWithViews();
 
-// Get connection string
+// Connection string (ENV > appsettings)
 var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection");
+    builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string not found");
 
-// Register DbContext
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(
         connectionString,
         new MySqlServerVersion(new Version(8, 0, 0)),
         mysqlOptions =>
         {
-            // Built-in retry for transient DB failures
-            mysqlOptions.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(10),
-                errorNumbersToAdd: null);
-        }
-    ));
+            mysqlOptions.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
+        }));
 
-// ✅ Add Health Checks (DB readiness)
+// ✅ Health checks
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>();
+    .AddDbContextCheck<AppDbContext>("db");
 
 var app = builder.Build();
 
-// 🔥 Retry Migration Logic (important for Docker startup race)
-using (var scope = app.Services.CreateScope())
+
+// 🔥 ✅ CONDITIONAL MIGRATION (KEY FOR SCALING)
+if (args.Contains("--migrate"))
 {
+    using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     var retries = 10;
 
@@ -42,24 +40,39 @@ using (var scope = app.Services.CreateScope())
     {
         try
         {
-            db.Database.EnsureCreated();
+            logger.LogInformation("Running migrations... Attempts left: {retries}", retries);
+
+            db.Database.Migrate();
+
+            logger.LogInformation("Migration completed.");
             break;
         }
-        catch
+        catch (Exception ex)
         {
             retries--;
+            logger.LogWarning("DB not ready: {msg}", ex.Message);
+
+            if (retries == 0)
+                throw;
+
             Thread.Sleep(5000);
         }
     }
+
+    return; // 🚨 Exit after migration (important)
 }
 
+
+// Normal app pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+// ❌ No HTTPS in container
+// app.UseHttpsRedirection();
+
 app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthorization();
@@ -68,7 +81,17 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Patient}/{action=Index}/{id?}");
 
-// ✅ Health endpoint
-app.MapHealthChecks("/health");
+
+// ✅ Liveness
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+// ✅ Readiness (DB must be ready)
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Name == "db"
+});
 
 app.Run();

@@ -1,34 +1,45 @@
+version: "3.9"
 
 services:
+
   mysql:
     image: mysql:8.0
     container_name: vitalcare_db
     restart: always
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - vital-care
     environment:
       MYSQL_ROOT_PASSWORD: admin
       MYSQL_DATABASE: VitalCareDb
     ports:
-      - 3306:3306
-  app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: vitalcare-app
-    restart: always
-    networks:
-      - vital-care
-    environment:
-      ConnectionStrings__DefaultConnection: Server=mysql;Database=VitalCareDb;User=root;Password=admin;
-    ports:
-      - 5000:8080
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    container_name: vitalcare_migrate
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "server=mysql;port=3306;database=VitalCareDb;user=root;password=admin"
+    command: ["dotnet", "VitalCare.PatientService.dll", "--migrate"]
+
+  app:
+    build: .
+    container_name: vitalcare_app
+    depends_on:
+      mysql:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      ConnectionStrings__DefaultConnection: "server=mysql;port=3306;database=VitalCareDb;user=root;password=admin"
+    ports:
+      - "8080:8080"
 
 volumes:
   mysql_data:
-networks:
-  vital-care:
