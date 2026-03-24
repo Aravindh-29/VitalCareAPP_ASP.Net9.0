@@ -1,53 +1,477 @@
 @model List<VitalCare.PatientService.Models.Patient>
 
-<div class="card p-4 shadow">
-    <h3>Patient History</h3>
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
 
-    @if (!Model.Any())
+    :root {
+        --teal-bright:   #00b4d8;
+        --teal-glow:     #48cae4;
+        --accent-green:  #06d6a0;
+        --accent-red:    #ef476f;
+        --accent-yellow: #ffd166;
+        --glass-border:  rgba(0,180,216,0.18);
+        --text-primary:  #e0f7fa;
+        --text-muted:    #7ecfe0;
+        --font-display:  'Syne', sans-serif;
+        --font-body:     'DM Sans', sans-serif;
+    }
+
+    .history-card {
+        font-family: var(--font-body);
+        background: linear-gradient(135deg, rgba(10,46,56,0.97) 0%, rgba(14,77,94,0.95) 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2.4rem 2rem;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+        animation: cardIn 0.55s 0.1s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    .history-card::before {
+        content: '';
+        position: absolute;
+        bottom: -80px; left: -60px;
+        width: 210px; height: 210px;
+        background: radial-gradient(circle, rgba(6,214,160,0.07), transparent 70%);
+        pointer-events: none;
+    }
+
+    @@keyframes cardIn {
+        from { opacity: 0; transform: translateY(22px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .history-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .history-title {
+        font-family: var(--font-display);
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .title-icon {
+        width: 32px; height: 32px;
+        background: linear-gradient(135deg, var(--teal-bright), var(--accent-green));
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
+    .count-pill {
+        background: rgba(0,180,216,0.12);
+        border: 1px solid rgba(0,180,216,0.25);
+        border-radius: 20px;
+        padding: 0.22rem 0.72rem;
+        font-size: 0.73rem;
+        font-weight: 600;
+        color: var(--teal-glow);
+        letter-spacing: 0.04em;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1rem;
+    }
+
+    .empty-icon { font-size: 2.8rem; margin-bottom: 0.75rem; opacity: 0.45; }
+    .empty-text { color: var(--text-muted); font-size: 0.86rem; line-height: 1.6; }
+
+    .search-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: rgba(0,180,216,0.06);
+        border: 1.5px solid rgba(0,180,216,0.2);
+        border-radius: 10px;
+        padding: 0.5rem 0.9rem;
+        margin-bottom: 1rem;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-bar:focus-within {
+        border-color: var(--teal-bright);
+        box-shadow: 0 0 0 3px rgba(0,180,216,0.12);
+    }
+
+    .search-bar input {
+        background: none;
+        border: none;
+        outline: none;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 0.85rem;
+        width: 100%;
+    }
+
+    .search-bar input::placeholder { color: rgba(126,207,224,0.38); }
+    .search-icon { color: var(--text-muted); font-size: 0.85rem; flex-shrink: 0; }
+
+    .table-wrap {
+        overflow-x: auto;
+        border-radius: 12px;
+        border: 1px solid var(--glass-border);
+    }
+
+    .vc-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.875rem;
+    }
+
+    .vc-table thead tr {
+        background: rgba(0,180,216,0.09);
+        border-bottom: 1px solid var(--glass-border);
+    }
+
+    .vc-table thead th {
+        padding: 0.88rem 1rem;
+        text-align: left;
+        font-family: var(--font-body);
+        font-size: 0.68rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+    }
+
+    .vc-table tbody tr {
+        border-bottom: 1px solid rgba(0,180,216,0.06);
+        transition: background 0.16s;
+        animation: rowIn 0.32s ease both;
+    }
+
+    .vc-table tbody tr:last-child { border-bottom: none; }
+    .vc-table tbody tr:hover { background: rgba(0,180,216,0.05); }
+
+    @@keyframes rowIn {
+        from { opacity: 0; transform: translateX(-7px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .vc-table tbody tr:nth-child(1) { animation-delay: 0.04s; }
+    .vc-table tbody tr:nth-child(2) { animation-delay: 0.09s; }
+    .vc-table tbody tr:nth-child(3) { animation-delay: 0.14s; }
+    .vc-table tbody tr:nth-child(4) { animation-delay: 0.19s; }
+    .vc-table tbody tr:nth-child(5) { animation-delay: 0.24s; }
+
+    .vc-table td {
+        padding: 0.82rem 1rem;
+        color: var(--text-primary);
+        vertical-align: middle;
+    }
+
+    .id-badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: rgba(0,180,216,0.09);
+        border-radius: 5px;
+        padding: 0.12rem 0.45rem;
+    }
+
+    .patient-name { font-weight: 600; color: var(--text-primary); }
+    .meta-text    { color: var(--text-muted); font-size: 0.8rem; }
+
+    .bp-reading {
+        font-family: 'Courier New', monospace;
+        font-weight: 700;
+        font-size: 0.93rem;
+        color: var(--teal-glow);
+        letter-spacing: 0.02em;
+    }
+
+    .bp-unit { font-size: 0.65rem; color: var(--text-muted); margin-left: 2px; }
+
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .badge-normal   { background: rgba(6,214,160,0.11);  color: var(--accent-green);  border: 1px solid rgba(6,214,160,0.25); }
+    .badge-elevated { background: rgba(255,209,102,0.11); color: var(--accent-yellow); border: 1px solid rgba(255,209,102,0.25); }
+    .badge-high     { background: rgba(239,71,111,0.11);  color: var(--accent-red);    border: 1px solid rgba(239,71,111,0.25); }
+    .badge-low      { background: rgba(0,180,216,0.11);   color: var(--teal-glow);     border: 1px solid rgba(0,180,216,0.25); }
+
+    .btn-delete {
+        background: rgba(239,71,111,0.09);
+        border: 1px solid rgba(239,71,111,0.24);
+        border-radius: 7px;
+        color: var(--accent-red);
+        padding: 0.28rem 0.65rem;
+        font-size: 0.74rem;
+        font-weight: 600;
+        font-family: var(--font-body);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.28rem;
+        white-space: nowrap;
+        transition: background 0.16s, transform 0.14s, box-shadow 0.14s;
+    }
+
+    .btn-delete:hover {
+        background: rgba(239,71,111,0.2);
+        border-color: rgba(239,71,111,0.45);
+        transform: translateY(-1px);
+        box-shadow: 0 3px 10px rgba(239,71,111,0.18);
+    }
+
+    .btn-delete:active { transform: translateY(0); }
+
+    .no-results {
+        display: none;
+        text-align: center;
+        padding: 1.4rem;
+        color: var(--text-muted);
+        font-size: 0.84rem;
+    }
+
+    /* Confirm modal */
+    .confirm-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(5,18,26,0.72);
+        z-index: 9999;
+        backdrop-filter: blur(5px);
+        align-items: center;
+        justify-content: center;
+    }
+
+    .confirm-overlay.show {
+        display: flex;
+        animation: overlayIn 0.18s ease both;
+    }
+
+    @@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .confirm-box {
+        background: linear-gradient(135deg, #0c3542, #0f5268);
+        border: 1px solid rgba(239,71,111,0.22);
+        border-radius: 16px;
+        padding: 2rem;
+        width: 90%;
+        max-width: 370px;
+        box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+        animation: boxIn 0.24s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @@keyframes boxIn {
+        from { transform: scale(0.88); opacity: 0; }
+        to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .confirm-icon  { font-size: 2rem; margin-bottom: 0.55rem; }
+
+    .confirm-title {
+        font-family: var(--font-display);
+        font-size: 1.08rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        margin-bottom: 0.38rem;
+    }
+
+    .confirm-desc {
+        font-size: 0.81rem;
+        color: var(--text-muted);
+        margin-bottom: 1.35rem;
+        line-height: 1.55;
+    }
+
+    .confirm-actions { display: flex; gap: 0.65rem; }
+
+    .confirm-cancel {
+        flex: 1;
+        padding: 0.62rem;
+        background: transparent;
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        color: var(--text-muted);
+        font-family: var(--font-body);
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.16s, color 0.16s;
+    }
+
+    .confirm-cancel:hover { background: rgba(0,180,216,0.08); color: var(--teal-glow); }
+
+    .confirm-ok {
+        flex: 1;
+        padding: 0.62rem;
+        background: linear-gradient(135deg, var(--accent-red), #c9374f);
+        border: none;
+        border-radius: 8px;
+        color: #fff;
+        font-family: var(--font-body);
+        font-size: 0.84rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.16s, transform 0.14s;
+    }
+
+    .confirm-ok:hover    { opacity: 0.88; transform: translateY(-1px); }
+    .confirm-ok:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+</style>
+
+<!-- Confirm Delete Modal -->
+<div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+        <div class="confirm-icon">&#128465;</div>
+        <div class="confirm-title">Delete Record?</div>
+        <div class="confirm-desc">This will permanently remove the patient record. This action cannot be undone.</div>
+        <div class="confirm-actions">
+            <button class="confirm-cancel" onclick="closeConfirm()">Cancel</button>
+            <button class="confirm-ok" id="confirmOkBtn">Yes, Delete</button>
+        </div>
+    </div>
+</div>
+
+<div class="history-card">
+    <div class="history-header">
+        <div class="history-title">
+            <div class="title-icon">&#128203;</div>
+            Patient History
+        </div>
+        @if (Model != null && Model.Any())
+        {
+            <span class="count-pill">@Model.Count record@(Model.Count != 1 ? "s" : "")</span>
+        }
+    </div>
+
+    @if (Model == null || !Model.Any())
     {
-        <div class="alert alert-warning text-center">
-            No patients added yet.
+        <div class="empty-state">
+            <div class="empty-icon">&#129467;</div>
+            <div class="empty-text">No patient records yet.<br />Generate a BP reading to get started.</div>
         </div>
     }
     else
     {
-        <table class="table table-bordered">
-            <thead class="table-dark">
-                <tr>
-                    <th>#</th>
-                    <th>Name</th>
-                    <th>Age</th>
-                    <th>Sex</th>
-                    <th>BP</th>
-                    <th>Status</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var p in Model)
-{
-    <tr>
-        <td>@p.Id</td>
-        <td>@p.Name</td>
-        <td>@p.Age</td>
-        <td>@p.Sex</td>
-        <td>@p.Systolic/@p.Diastolic</td>
-        <td>@p.Status</td>
-        <td>
-            <form asp-action="Delete"
-                  asp-route-id="@p.Id"
-                  method="post"
-                  style="display:inline;">
-                <button type="submit"
-                        class="btn btn-danger btn-sm"
-                        onclick="return confirm('Delete this record?');">
-                    Delete
-                </button>
-            </form>
-        </td>
-    </tr>
-}
-            </tbody>
-        </table>
+        <div class="search-bar">
+            <span class="search-icon">&#128269;</span>
+            <input type="text" id="searchInput" placeholder="Search by name or status..." oninput="filterTable()" />
+        </div>
+
+        <div class="table-wrap">
+            <table class="vc-table" id="patientTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Patient</th>
+                        <th>Age / Sex</th>
+                        <th>BP Reading</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        string badgeClass = "badge-normal";
+                        string badgeIcon  = "&#9989;";
+
+                        if (p.Status != null)
+                        {
+                            string s = p.Status.ToLower();
+                            if      (s.Contains("high") || s.Contains("hypertension")) { badgeClass = "badge-high";     badgeIcon = "&#128308;"; }
+                            else if (s.Contains("elevated") || s.Contains("stage 1"))  { badgeClass = "badge-elevated"; badgeIcon = "&#128993;"; }
+                            else if (s.Contains("low")  || s.Contains("hypo"))         { badgeClass = "badge-low";      badgeIcon = "&#128309;"; }
+                        }
+
+                        <tr data-search="@(p.Name != null ? p.Name.ToLower() : "") @(p.Status != null ? p.Status.ToLower() : "")">
+                            <td><span class="id-badge">@p.Id</span></td>
+                            <td><span class="patient-name">@p.Name</span></td>
+                            <td><span class="meta-text">@p.Age yrs &middot; @p.Sex</span></td>
+                            <td>
+                                <span class="bp-reading">@p.Systolic/@p.Diastolic</span>
+                                <span class="bp-unit">mmHg</span>
+                            </td>
+                            <td>
+                                <span class="status-badge @badgeClass">@Html.Raw(badgeIcon) @p.Status</span>
+                            </td>
+                            <td>
+                                <form asp-action="Delete"
+                                      asp-route-id="@p.Id"
+                                      method="post"
+                                      class="del-form"
+                                      style="display:inline;">
+                                    <button type="button"
+                                            class="btn-delete"
+                                            onclick="openConfirm(this)">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="no-results" id="noResults">No records match your search.</div>
     }
 </div>
+
+<script>
+    var _pendingForm = null;
+
+    function openConfirm(btn) {
+        _pendingForm = btn.closest('.del-form');
+        document.getElementById('confirmOverlay').classList.add('show');
+    }
+
+    function closeConfirm() {
+        _pendingForm = null;
+        document.getElementById('confirmOverlay').classList.remove('show');
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', function () {
+        if (_pendingForm) {
+            this.textContent = 'Deleting...';
+            this.disabled    = true;
+            _pendingForm.submit();
+        }
+    });
+
+    document.getElementById('confirmOverlay').addEventListener('click', function (e) {
+        if (e.target === this) closeConfirm();
+    });
+
+    function filterTable() {
+        var q    = document.getElementById('searchInput').value.toLowerCase().trim();
+        var rows = document.querySelectorAll('#patientTable tbody tr');
+        var vis  = 0;
+
+        rows.forEach(function (row) {
+            var match = (row.dataset.search || '').includes(q);
+            row.style.display = match ? '' : 'none';
+            if (match) vis++;
+        });
+
+        var noRes = document.getElementById('noResults');
+        if (noRes) noRes.style.display = vis === 0 ? 'block' : 'none';
+    }
+</script>

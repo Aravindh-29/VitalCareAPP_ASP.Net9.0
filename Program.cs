@@ -4,73 +4,94 @@ using VitalCare.PatientService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Controllers
 builder.Services.AddControllersWithViews();
 
-// Connection string (ENV > appsettings)
-var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Connection string not found");
+// 🔥 Get connection string (NO CRASH)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseMySql(
-        connectionString,
-        new MySqlServerVersion(new Version(8, 0, 0)),
-        mysqlOptions =>
-        {
-            mysqlOptions.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null);
-        }));
+// 🔥 Register DB ONLY if exists
+if (!string.IsNullOrEmpty(connectionString))
+{
+    builder.Services.AddDbContext<AppDbContext>(options =>
+        options.UseMySql(
+            connectionString,
+            new MySqlServerVersion(new Version(8, 0, 0)),
+            mysqlOptions =>
+            {
+                // ✅ Retry (production)
+                mysqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 5,
+                    maxRetryDelay: TimeSpan.FromSeconds(10),
+                    errorNumbersToAdd: null);
+            }));
+}
 
 // ✅ Health checks
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AppDbContext>("db");
+var healthChecks = builder.Services.AddHealthChecks();
+
+if (!string.IsNullOrEmpty(connectionString))
+{
+    healthChecks.AddDbContextCheck<AppDbContext>("db");
+}
 
 var app = builder.Build();
 
 
-// 🔥 ✅ CONDITIONAL MIGRATION (KEY FOR SCALING)
+// 🔥 MIGRATION MODE (K8s Job use chestam)
 if (args.Contains("--migrate"))
 {
     using var scope = app.Services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    var services = scope.ServiceProvider;
 
-    var retries = 10;
+    var logger = services.GetRequiredService<ILogger<Program>>();
 
-    while (retries > 0)
+    try
     {
-        try
+        logger.LogInformation("Starting migration...");
+
+        var db = services.GetRequiredService<AppDbContext>();
+
+        var retries = 10;
+
+        while (retries > 0)
         {
-            logger.LogInformation("Running migrations... Attempts left: {retries}", retries);
+            try
+            {
+                db.Database.Migrate();
+                logger.LogInformation("Migration completed.");
+                break;
+            }
+            catch (Exception ex)
+            {
+                retries--;
+                logger.LogWarning("DB not ready: {msg}", ex.Message);
 
-            db.Database.Migrate();
+                if (retries == 0)
+                    throw;
 
-            logger.LogInformation("Migration completed.");
-            break;
-        }
-        catch (Exception ex)
-        {
-            retries--;
-            logger.LogWarning("DB not ready: {msg}", ex.Message);
-
-            if (retries == 0)
-                throw;
-
-            Thread.Sleep(5000);
+                Thread.Sleep(5000);
+            }
         }
     }
+    catch (Exception ex)
+    {
+        logger.LogError("Migration failed: {msg}", ex.Message);
+        throw;
+    }
 
-    return; // 🚨 Exit after migration (important)
+    return; // 🚨 Important: stop app after migration
 }
 
 
-// Normal app pipeline
+// 🔥 NORMAL PIPELINE
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
-// ❌ No HTTPS in container
+// ❌ Avoid HTTPS inside container
 // app.UseHttpsRedirection();
 
 app.UseStaticFiles();
@@ -82,13 +103,13 @@ app.MapControllerRoute(
     pattern: "{controller=Patient}/{action=Index}/{id?}");
 
 
-// ✅ Liveness
+// ✅ LIVENESS (app alive ah?)
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
 });
 
-// ✅ Readiness (DB must be ready)
+// ✅ READINESS (DB ready ah?)
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Name == "db"

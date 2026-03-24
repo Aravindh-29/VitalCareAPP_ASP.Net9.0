@@ -1,13 +1,391 @@
 @model VitalCare.PatientService.Models.Patient
 
-<div class="card p-4 shadow">
-    <h3>BP Result</h3>
+@{
+    string statusClass  = "badge-normal";
+    string bannerClass  = "banner-normal";
+    string statusIcon   = "&#9989;";
+    string statusLabel  = "Normal";
+    string statusDesc   = "Blood pressure is within the healthy range. Keep up the great habits!";
+    double needlePct    = 38;
 
-    <div class="alert alert-info text-center fw-bold">
-        @Model.Name | BP: @Model.Systolic/@Model.Diastolic | @Model.Status
+    if (Model?.Status != null)
+    {
+        string s = Model.Status.ToLower();
+
+        if (s.Contains("crisis") || s.Contains("stage 2"))
+        {
+            statusClass = "badge-high";     bannerClass = "banner-high";
+            statusIcon  = "&#128308;";      statusLabel = Model.Status;
+            statusDesc  = "Critically high reading. Seek immediate medical attention.";
+            needlePct   = 94;
+        }
+        else if (s.Contains("high") || s.Contains("hypertension") || s.Contains("stage 1"))
+        {
+            statusClass = "badge-high";     bannerClass = "banner-high";
+            statusIcon  = "&#128308;";      statusLabel = Model.Status;
+            statusDesc  = "Blood pressure is above the healthy range. Medical advice is recommended.";
+            needlePct   = 76;
+        }
+        else if (s.Contains("elevated"))
+        {
+            statusClass = "badge-elevated"; bannerClass = "banner-elevated";
+            statusIcon  = "&#128993;";      statusLabel = Model.Status;
+            statusDesc  = "Slightly above normal. Lifestyle changes can help bring it down.";
+            needlePct   = 58;
+        }
+        else if (s.Contains("low") || s.Contains("hypo"))
+        {
+            statusClass = "badge-low";      bannerClass = "banner-low";
+            statusIcon  = "&#128309;";      statusLabel = Model.Status;
+            statusDesc  = "Blood pressure is below the normal range. Stay hydrated and rest well.";
+            needlePct   = 10;
+        }
+    }
+
+    string avatar = (Model?.Sex == "Female") ? "&#128105;" : "&#128104;";
+    string needleStyle = "left:" + needlePct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
+
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
+
+    :root {
+        --teal-bright:   #00b4d8;
+        --teal-glow:     #48cae4;
+        --accent-green:  #06d6a0;
+        --accent-red:    #ef476f;
+        --accent-yellow: #ffd166;
+        --glass-border:  rgba(0,180,216,0.18);
+        --text-primary:  #e0f7fa;
+        --text-muted:    #7ecfe0;
+        --font-display:  'Syne', sans-serif;
+        --font-body:     'DM Sans', sans-serif;
+    }
+
+    .result-card {
+        font-family: var(--font-body);
+        background: linear-gradient(135deg, rgba(10,46,56,0.97) 0%, rgba(14,77,94,0.95) 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2.4rem 2rem;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+        animation: cardIn 0.55s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    .result-card::before {
+        content: '';
+        position: absolute;
+        top: -80px; right: -80px;
+        width: 230px; height: 230px;
+        background: radial-gradient(circle, rgba(0,180,216,0.09), transparent 70%);
+        pointer-events: none;
+    }
+
+    @@keyframes cardIn {
+        from { opacity: 0; transform: translateY(22px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-title {
+        font-family: var(--font-display);
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+        margin-bottom: 0.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .title-icon {
+        width: 32px; height: 32px;
+        background: linear-gradient(135deg, var(--teal-bright), var(--accent-green));
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
+    .result-subtitle {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 1.8rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .patient-strip {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        background: rgba(0,180,216,0.06);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 0.88rem 1.1rem;
+        margin-bottom: 1.4rem;
+        animation: stripIn 0.45s 0.18s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @@keyframes stripIn {
+        from { opacity: 0; transform: translateX(-9px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .patient-avatar {
+        width: 42px; height: 42px;
+        background: linear-gradient(135deg, rgba(0,180,216,0.18), rgba(6,214,160,0.12));
+        border: 1.5px solid rgba(0,180,216,0.28);
+        border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .patient-name-txt {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        line-height: 1.2;
+    }
+
+    .patient-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.1rem; }
+
+    .bp-display {
+        text-align: center;
+        margin: 0 auto 1.4rem;
+        animation: gaugeIn 0.55s 0.28s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @@keyframes gaugeIn {
+        from { opacity: 0; transform: scale(0.84); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+
+    .bp-big {
+        font-family: var(--font-display);
+        font-size: 3.8rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: var(--text-primary);
+        display: inline-block;
+    }
+
+    .bp-sep { color: var(--text-muted); font-size: 2.5rem; margin: 0 0.08rem; vertical-align: middle; }
+
+    .bp-unit-label {
+        font-family: var(--font-body);
+        font-size: 0.76rem;
+        color: var(--text-muted);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 0.3rem;
+    }
+
+    .range-wrap {
+        margin-bottom: 1.4rem;
+        animation: barIn 0.5s 0.35s ease both;
+    }
+
+    @@keyframes barIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .range-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.67rem;
+        color: var(--text-muted);
+        margin-bottom: 0.38rem;
+    }
+
+    .range-track {
+        height: 8px;
+        border-radius: 4px;
+        background: linear-gradient(to right,
+            rgba(0,180,216,0.4)    0%,
+            rgba(6,214,160,0.55)   33%,
+            rgba(255,209,102,0.55) 66%,
+            rgba(239,71,111,0.65)  100%);
+        position: relative;
+    }
+
+    .range-needle {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: 14px; height: 14px;
+        background: #fff;
+        border-radius: 50%;
+        box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 2px 8px rgba(0,0,0,0.38);
+        transition: left 0.85s cubic-bezier(.22,1,.36,1);
+    }
+
+    .status-banner {
+        border-radius: 12px;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.4rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.72rem;
+        animation: bannerIn 0.45s 0.42s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @@keyframes bannerIn {
+        from { opacity: 0; transform: translateY(7px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .banner-normal   { background: rgba(6,214,160,0.09);  border: 1px solid rgba(6,214,160,0.24); }
+    .banner-elevated { background: rgba(255,209,102,0.09); border: 1px solid rgba(255,209,102,0.24); }
+    .banner-high     { background: rgba(239,71,111,0.09);  border: 1px solid rgba(239,71,111,0.24); }
+    .banner-low      { background: rgba(0,180,216,0.09);   border: 1px solid rgba(0,180,216,0.24); }
+
+    .banner-icon { font-size: 1.35rem; line-height: 1; flex-shrink: 0; }
+
+    .banner-label {
+        font-family: var(--font-display);
+        font-size: 0.93rem;
+        font-weight: 700;
+        margin-bottom: 0.22rem;
+    }
+
+    .banner-normal   .banner-label { color: var(--accent-green); }
+    .banner-elevated .banner-label { color: var(--accent-yellow); }
+    .banner-high     .banner-label { color: var(--accent-red); }
+    .banner-low      .banner-label { color: var(--teal-glow); }
+
+    .banner-desc { font-size: 0.77rem; color: var(--text-muted); line-height: 1.5; }
+
+    .metrics-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.72rem;
+        margin-bottom: 1.4rem;
+        animation: metricsIn 0.45s 0.48s ease both;
+    }
+
+    @@keyframes metricsIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .metric-box {
+        background: rgba(0,180,216,0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 10px;
+        padding: 0.85rem 1rem;
+        text-align: center;
+    }
+
+    .metric-label {
+        font-size: 0.66rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        margin-bottom: 0.3rem;
+    }
+
+    .metric-value {
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--teal-glow);
+    }
+
+    .metric-sub { font-size: 0.63rem; color: var(--text-muted); margin-top: 0.14rem; }
+
+    .vc-divider { height: 1px; background: var(--glass-border); margin: 0 0 1.2rem; }
+
+    .btn-back {
+        display: block;
+        width: 100%;
+        padding: 0.82rem;
+        background: transparent;
+        border: 1.5px solid var(--glass-border);
+        border-radius: 10px;
+        color: var(--text-muted);
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+        box-sizing: border-box;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+        animation: backIn 0.38s 0.55s ease both;
+    }
+
+    @@keyframes backIn {
+        from { opacity: 0; transform: translateY(7px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .btn-back:hover {
+        background: rgba(0,180,216,0.08);
+        border-color: var(--teal-bright);
+        color: var(--teal-glow);
+    }
+</style>
+
+<div class="result-card">
+    <div class="result-title">
+        <div class="title-icon">&#128202;</div>
+        BP Result
+    </div>
+    <div class="result-subtitle">Measurement Summary</div>
+
+    <!-- Patient strip -->
+    <div class="patient-strip">
+        <div class="patient-avatar">@Html.Raw(avatar)</div>
+        <div>
+            <div class="patient-name-txt">@Model?.Name</div>
+            <div class="patient-meta">@Model?.Age years old &middot; @Model?.Sex</div>
+        </div>
     </div>
 
-    <a asp-action="Index" class="btn btn-secondary w-100">
-        Back
-    </a>
+    <!-- Big reading -->
+    <div class="bp-display">
+        <div class="bp-big">
+            @Model?.Systolic<span class="bp-sep">/</span>@Model?.Diastolic
+        </div>
+        <div class="bp-unit-label">mmHg &nbsp;&middot;&nbsp; Systolic / Diastolic</div>
+    </div>
+
+    <!-- Range bar — needle position is set inline, no JS needed -->
+    <div class="range-wrap">
+        <div class="range-labels">
+            <span>Low</span>
+            <span>Normal</span>
+            <span>Elevated</span>
+            <span>High</span>
+        </div>
+        <div class="range-track">
+            <div class="range-needle" style="@needleStyle"></div>
+        </div>
+    </div>
+
+    <!-- Status banner -->
+    <div class="status-banner @bannerClass">
+        <div class="banner-icon">@Html.Raw(statusIcon)</div>
+        <div>
+            <div class="banner-label">@statusLabel</div>
+            <div class="banner-desc">@statusDesc</div>
+        </div>
+    </div>
+
+    <!-- Metric boxes -->
+    <div class="metrics-row">
+        <div class="metric-box">
+            <div class="metric-label">Systolic</div>
+            <div class="metric-value">@Model?.Systolic</div>
+            <div class="metric-sub">Upper pressure</div>
+        </div>
+        <div class="metric-box">
+            <div class="metric-label">Diastolic</div>
+            <div class="metric-value">@Model?.Diastolic</div>
+            <div class="metric-sub">Lower pressure</div>
+        </div>
+    </div>
+
+    <div class="vc-divider"></div>
+
+    <a asp-action="Index" class="btn-back">&#8617; Back to Dashboard</a>
 </div>

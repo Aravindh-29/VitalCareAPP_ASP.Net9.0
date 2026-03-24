@@ -1,37 +1,360 @@
 @model VitalCare.PatientService.Models.Patient
 
-<div class="card p-4 shadow">
-    <h3>Check Patient BP</h3>
+<style>
+    @@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap');
+
+    :root {
+        --teal-deep:    #0a2e38;
+        --teal-bright:  #00b4d8;
+        --teal-glow:    #48cae4;
+        --accent-green: #06d6a0;
+        --accent-red:   #ef476f;
+        --glass-border: rgba(0,180,216,0.18);
+        --text-primary: #e0f7fa;
+        --text-muted:   #7ecfe0;
+        --input-bg:     rgba(0,180,216,0.06);
+        --input-border: rgba(0,180,216,0.22);
+        --font-display: 'Syne', sans-serif;
+        --font-body:    'DM Sans', sans-serif;
+    }
+
+    .bp-card {
+        font-family: var(--font-body);
+        background: linear-gradient(135deg, rgba(10,46,56,0.97) 0%, rgba(14,77,94,0.95) 100%);
+        border: 1px solid var(--glass-border);
+        border-radius: 20px;
+        padding: 2.4rem 2rem;
+        box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+        position: relative;
+        overflow: hidden;
+        animation: cardIn 0.55s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    .bp-card::before {
+        content: '';
+        position: absolute;
+        top: -70px; right: -70px;
+        width: 200px; height: 200px;
+        background: radial-gradient(circle, rgba(0,180,216,0.1), transparent 70%);
+        pointer-events: none;
+    }
+
+    @@keyframes cardIn {
+        from { opacity: 0; transform: translateY(22px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .bp-card-title {
+        font-family: var(--font-display);
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        letter-spacing: -0.02em;
+        margin-bottom: 0.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .title-icon {
+        width: 32px; height: 32px;
+        background: linear-gradient(135deg, var(--teal-bright), var(--accent-green));
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 0.9rem;
+        flex-shrink: 0;
+    }
+
+    .bp-card-subtitle {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-bottom: 1.7rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .vc-alert {
+        border-radius: 10px;
+        padding: 0.8rem 1rem;
+        font-size: 0.86rem;
+        font-weight: 500;
+        margin-bottom: 1.2rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .vc-alert-info {
+        background: rgba(0,180,216,0.1);
+        border: 1px solid rgba(0,180,216,0.28);
+        color: var(--teal-glow);
+    }
+
+    .vc-alert-error {
+        background: rgba(239,71,111,0.1);
+        border: 1px solid rgba(239,71,111,0.28);
+        color: var(--accent-red);
+    }
+
+    .form-group { margin-bottom: 1rem; }
+
+    .vc-label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        margin-bottom: 0.38rem;
+    }
+
+    .vc-input {
+        width: 100%;
+        background: var(--input-bg);
+        border: 1.5px solid var(--input-border);
+        border-radius: 10px;
+        padding: 0.7rem 1rem;
+        color: var(--text-primary);
+        font-family: var(--font-body);
+        font-size: 0.9rem;
+        transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .vc-input:focus {
+        border-color: var(--teal-bright);
+        background: rgba(0,180,216,0.1);
+        box-shadow: 0 0 0 3px rgba(0,180,216,0.14);
+    }
+
+    .vc-input.is-error {
+        border-color: var(--accent-red);
+        background: rgba(239,71,111,0.06);
+        box-shadow: 0 0 0 3px rgba(239,71,111,0.1);
+    }
+
+    .vc-input::placeholder { color: rgba(126,207,224,0.35); }
+
+    .field-error {
+        font-size: 0.71rem;
+        color: var(--accent-red);
+        margin-top: 0.28rem;
+        display: block;
+    }
+
+    .gender-row { display: flex; gap: 0.6rem; }
+    .gender-opt { flex: 1; position: relative; }
+
+    .gender-opt input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        width: 0; height: 0;
+    }
+
+    .gender-opt label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.38rem;
+        padding: 0.62rem;
+        border-radius: 10px;
+        border: 1.5px solid var(--input-border);
+        background: var(--input-bg);
+        color: var(--text-muted);
+        font-size: 0.84rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s;
+        user-select: none;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .gender-opt input[type="radio"]:checked + label {
+        border-color: var(--teal-bright);
+        background: rgba(0,180,216,0.12);
+        color: var(--teal-glow);
+        box-shadow: 0 0 0 3px rgba(0,180,216,0.1);
+    }
+
+    .vc-divider {
+        height: 1px;
+        background: var(--glass-border);
+        margin: 1.3rem 0;
+    }
+
+    .btn-generate {
+        width: 100%;
+        padding: 0.82rem;
+        background: linear-gradient(135deg, var(--teal-bright) 0%, var(--accent-green) 100%);
+        border: none;
+        border-radius: 10px;
+        color: #0a2e38;
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.16s, box-shadow 0.16s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+    }
+
+    .btn-generate:hover  { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(0,180,216,0.32); }
+    .btn-generate:active { transform: translateY(0); }
+    .btn-generate:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .btn-clear {
+        display: block;
+        width: 100%;
+        padding: 0.82rem;
+        background: transparent;
+        border: 1.5px solid var(--glass-border);
+        border-radius: 10px;
+        color: var(--text-muted);
+        font-family: var(--font-display);
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+        transition: background 0.2s, color 0.2s, border-color 0.2s;
+        box-sizing: border-box;
+    }
+
+    .btn-clear:hover {
+        background: rgba(0,180,216,0.08);
+        border-color: var(--teal-bright);
+        color: var(--teal-glow);
+    }
+
+    .btn-spinner {
+        display: none;
+        width: 15px; height: 15px;
+        border: 2px solid rgba(10,46,56,0.35);
+        border-top-color: #0a2e38;
+        border-radius: 50%;
+        animation: spin 0.55s linear infinite;
+        flex-shrink: 0;
+    }
+
+    @@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+
+<div class="bp-card">
+    <div class="bp-card-title">
+        <div class="title-icon">&#9829;</div>
+        Check Patient BP
+    </div>
+    <div class="bp-card-subtitle">Enter details to generate a blood pressure reading</div>
 
     @if (TempData["Result"] != null)
     {
-        <div class="alert alert-info text-center fw-bold">
-            @TempData["Result"]
+        <div class="vc-alert vc-alert-info">
+            <span>&#9749;</span>
+            <span>@TempData["Result"]</span>
         </div>
     }
 
-    <form asp-action="Add" method="post">
+    @if (!ViewData.ModelState.IsValid && ViewData.ModelState.ErrorCount > 0)
+    {
+        <div class="vc-alert vc-alert-error">
+            <span>&#9888;</span>
+            <span>Please fix the highlighted fields before continuing.</span>
+        </div>
+    }
 
-        <input asp-for="Name" class="form-control mb-2" placeholder="Name" />
-        <input asp-for="Age" type="number" class="form-control mb-2" placeholder="Age" />
+    <form asp-action="Add" method="post" id="bpForm" novalidate>
 
-        <select asp-for="Sex" class="form-control mb-2">
-            <option>Male</option>
-            <option>Female</option>
-        </select>
+        <div class="form-group">
+            <label class="vc-label" asp-for="Name">Patient Name</label>
+            <input asp-for="Name"
+                   class="vc-input"
+                   placeholder="e.g. Ravi Kumar"
+                   autocomplete="off" />
+            <span asp-validation-for="Name" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label class="vc-label" asp-for="Age">Age</label>
+            <input asp-for="Age"
+                   type="number"
+                   class="vc-input"
+                   placeholder="e.g. 34"
+                   min="1"
+                   max="120" />
+            <span asp-validation-for="Age" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label class="vc-label">Biological Sex</label>
+            <div class="gender-row">
+                <div class="gender-opt">
+                    <input type="radio" name="Sex" value="Male" id="sexMale" checked="checked" />
+                    <label for="sexMale">Male</label>
+                </div>
+                <div class="gender-opt">
+                    <input type="radio" name="Sex" value="Female" id="sexFemale" />
+                    <label for="sexFemale">Female</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="vc-divider"></div>
 
         @if (TempData["Generated"] == null)
         {
-            <button type="submit" class="btn btn-primary w-100">
-                Generate BP
+            <button type="submit" class="btn-generate" id="submitBtn">
+                <span class="btn-spinner" id="btnSpinner"></span>
+                <span id="btnText">Generate BP Reading</span>
             </button>
         }
         else
         {
-            <a asp-action="Index" class="btn btn-secondary w-100">
-                Clear
-            </a>
+            <a asp-action="Index" class="btn-clear">Clear &amp; Start Over</a>
         }
 
     </form>
 </div>
+
+<script>
+    (function () {
+        var form    = document.getElementById('bpForm');
+        var btn     = document.getElementById('submitBtn');
+        var spinner = document.getElementById('btnSpinner');
+        var btnText = document.getElementById('btnText');
+
+        if (!form) return;
+
+        function validateField(input) {
+            var ok = input.value.trim() !== '';
+            if (input.type === 'number' && ok) {
+                var v = Number(input.value);
+                ok = !isNaN(v) && v >= 1 && v <= 120;
+            }
+            input.classList.toggle('is-error', !ok);
+            return ok;
+        }
+
+        form.querySelectorAll('.vc-input').forEach(function (input) {
+            input.addEventListener('blur', function () { validateField(input); });
+            input.addEventListener('input', function () {
+                if (input.classList.contains('is-error')) validateField(input);
+            });
+        });
+
+        form.addEventListener('submit', function (e) {
+            var allValid = true;
+            form.querySelectorAll('.vc-input').forEach(function (input) {
+                if (!validateField(input)) allValid = false;
+            });
+
+            if (!allValid) { e.preventDefault(); return; }
+
+            if (spinner) spinner.style.display = 'inline-block';
+            if (btnText) btnText.textContent   = 'Generating...';
+            if (btn)     btn.disabled          = true;
+        });
+    })();
+</script>
