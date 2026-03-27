@@ -14,7 +14,7 @@ stages:
     steps:
 
     # ✅ Install .NET 9
-    - task: DotNetCoreInstaller@1
+    - task: UseDotNet@2
       displayName: 'Install .NET 9 SDK'
       inputs:
         packageType: 'sdk'
