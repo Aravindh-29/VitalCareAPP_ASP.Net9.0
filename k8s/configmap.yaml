@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vitalcare-config
+  namespace: vitalcare
+data:
+  ASPNETCORE_ENVIRONMENT: "Production"

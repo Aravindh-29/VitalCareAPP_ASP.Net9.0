@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vitalcare-ingress
+  namespace: vitalcare
+spec:
+  ingressClassName: nginx
+
+  rules:
+    - host: 13.71.53.146.nip.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vitalcare-service
+                port:
+                  number: 80

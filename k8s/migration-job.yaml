@@ -1,0 +1,18 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vitalcare-migration
+  namespace: vitalcare
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      
+      containers:
+        - name: migrate
+          image: aravindh146/bpmonitor:latest
+          command: ["dotnet", "VitalCare.PatientService.dll", "--migrate"]
+
+          envFrom:
+            - secretRef:
+                name: vitalcare-secret
