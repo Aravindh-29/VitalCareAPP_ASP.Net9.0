@@ -388,6 +388,7 @@
                     </tr>
                 </thead>
                 <tbody>
+                    @{ int i = 1; }
                     @foreach (var p in Model)
                     {
                         string badgeClass = "badge-normal";
@@ -402,7 +403,7 @@
                         }
 
                         <tr data-search="@(p.Name != null ? p.Name.ToLower() : "") @(p.Status != null ? p.Status.ToLower() : "")">
-                            <td><span class="id-badge">@p.Id</span></td>
+                            <td><span class="id-badge">@(i++)</span></td>
                             <td><span class="patient-name">@p.Name</span></td>
                             <td><span class="meta-text">@p.Age yrs &middot; @p.Sex</span></td>
                             <td>
