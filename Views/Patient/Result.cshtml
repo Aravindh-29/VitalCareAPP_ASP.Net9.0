@@ -1,7 +1,6 @@
 @model VitalCare.PatientService.Models.Patient
 
 @{
-    string statusClass  = "badge-normal";
     string bannerClass  = "banner-normal";
     string statusIcon   = "&#9989;";
     string statusLabel  = "Normal";
@@ -14,28 +13,28 @@
 
         if (s.Contains("crisis") || s.Contains("stage 2"))
         {
-            statusClass = "badge-high";     bannerClass = "banner-high";
+            bannerClass = "banner-high";
             statusIcon  = "&#128308;";      statusLabel = Model.Status;
             statusDesc  = "Critically high reading. Seek immediate medical attention.";
             needlePct   = 94;
         }
         else if (s.Contains("high") || s.Contains("hypertension") || s.Contains("stage 1"))
         {
-            statusClass = "badge-high";     bannerClass = "banner-high";
+            bannerClass = "banner-high";
             statusIcon  = "&#128308;";      statusLabel = Model.Status;
             statusDesc  = "Blood pressure is above the healthy range. Medical advice is recommended.";
             needlePct   = 76;
         }
         else if (s.Contains("elevated"))
         {
-            statusClass = "badge-elevated"; bannerClass = "banner-elevated";
+            bannerClass = "banner-elevated";
             statusIcon  = "&#128993;";      statusLabel = Model.Status;
             statusDesc  = "Slightly above normal. Lifestyle changes can help bring it down.";
             needlePct   = 58;
         }
         else if (s.Contains("low") || s.Contains("hypo"))
         {
-            statusClass = "badge-low";      bannerClass = "banner-low";
+            bannerClass = "banner-low";
             statusIcon  = "&#128309;";      statusLabel = Model.Status;
             statusDesc  = "Blood pressure is below the normal range. Stay hydrated and rest well.";
             needlePct   = 10;
